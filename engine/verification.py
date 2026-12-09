@@ -19,6 +19,11 @@ def pixel_hash(file_path: str) -> str:
 
     with Image.open(file_path) as image:
 
+        width, height = image.size
+
+        if width * height > 60_000_000:
+            raise ValueError("Image exceeds pixel limit")
+
         pixels = image.convert("RGB").tobytes()
 
         return hashlib.sha256(pixels).hexdigest()

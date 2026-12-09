@@ -1,3 +1,5 @@
+from engine.jpeg_validator import validate_jpeg
+from engine.c2pa_verification import verify_c2pa
 from engine.secure_subprocess import resolve_tool
 
 import shutil
@@ -28,6 +30,25 @@ def clean_metadata(
     original_hash = file_hash(str(source))
 
     before = extract_metadata(str(source))
+
+    # Fail-closed provenance protection
+    jpeg = validate_jpeg(str(source))
+
+    if (
+        not jpeg["marker_walk_passed"]
+        or jpeg["trailing_bytes"] != 0
+        or jpeg["app11_count"] != 0
+    ):
+        raise ValueError(
+            "Unsupported JPEG structure. Modification blocked."
+        )
+
+    provenance = verify_c2pa(str(source))
+
+    if provenance["status"] != "NO_CLAIM":
+        raise ValueError(
+            "Provenance detected or uncertain. Modification blocked."
+        )
 
     # C2PA保護
     if any(

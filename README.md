@@ -1,6 +1,6 @@
 # JUN Image Inspector
 
-![Version](https://img.shields.io/badge/version-0.6.1-blue)
+![Version](https://img.shields.io/badge/version-0.6.2-blue)
 ![Python](https://img.shields.io/badge/Python-3.14-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -78,6 +78,10 @@ http://127.0.0.1:8000/docs
 | POST | /c2pa/compare | Binary comparison |
 
 ## Security Design
+
+- Fail-closed C2PA protection
+- 60-megapixel limit for pixel hashing
+
 
 - Local-first processing
 - Original file preservation
