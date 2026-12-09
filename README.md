@@ -76,3 +76,14 @@ Open http://127.0.0.1:8000
 - Automated test coverage is limited.
 - Not independently security audited.
 
+
+## License
+
+This project is licensed under the MIT License.
+See the LICENSE file for details.
+
+## Author
+
+Junya Taniguchi
+
+GitHub: https://github.com/junya17
