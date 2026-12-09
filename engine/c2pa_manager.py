@@ -1,3 +1,4 @@
+from engine.secure_subprocess import resolve_tool
 from pathlib import Path
 
 from engine.c2pa_verification import verify_c2pa
@@ -103,7 +104,7 @@ def remove_provenance(
 
         subprocess.run(
             [
-                "exiftool",
+                resolve_tool("exiftool"),
                 "-overwrite_original",
                 "-JUMBF:all=",
                 str(output)

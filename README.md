@@ -1,6 +1,6 @@
 # JUN Image Inspector
 
-Version 0.6.0
+Version 0.6.1
 
 Local Image Privacy & Digital Forensics Tool
 

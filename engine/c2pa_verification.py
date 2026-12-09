@@ -1,3 +1,4 @@
+from engine.secure_subprocess import resolve_optional_tool
 import json
 import subprocess
 import shutil
@@ -19,7 +20,7 @@ def verify_c2pa(file_path: str) -> dict:
         "error": None
     }
 
-    tool = shutil.which("c2patool")
+    tool = resolve_optional_tool("c2patool")
 
     if not tool:
         report["status"] = "TOOL_UNAVAILABLE"

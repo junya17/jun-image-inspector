@@ -1,3 +1,4 @@
+from engine.secure_subprocess import resolve_tool
 
 import subprocess
 import json
@@ -13,7 +14,7 @@ def extract_metadata(file_path: str) -> dict:
 
     result = subprocess.run(
         [
-            "exiftool",
+            resolve_tool("exiftool"),
             "-json",
             "-G1",
             "-a",

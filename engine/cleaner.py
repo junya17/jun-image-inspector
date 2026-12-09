@@ -1,3 +1,4 @@
+from engine.secure_subprocess import resolve_tool
 
 import shutil
 import subprocess
@@ -53,7 +54,7 @@ def clean_metadata(
 
         subprocess.run(
             [
-                "exiftool",
+                resolve_tool("exiftool"),
                 "-overwrite_original",
                 *removal_args,
                 str(output)
