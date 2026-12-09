@@ -1,0 +1,1359 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JUN Image Inspector</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: #080d16;
+    color: #e2e8f0;
+    font-family: -apple-system, sans-serif;
+    margin: 0;
+    padding: 30px;
+}
+
+main {
+    max-width: 1000px;
+    margin: auto;
+}
+
+header {
+    border-bottom: 1px solid #334155;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+}
+
+h1 {
+    font-size: 25px;
+    letter-spacing: 2px;
+}
+
+.subtitle {
+    color: #94a3b8;
+}
+
+.local {
+    color: #4ade80;
+    font-size: 12px;
+}
+
+#dropzone {
+    display: block;
+    border: 2px dashed #334155;
+    border-radius: 14px;
+    padding: 45px 20px;
+    text-align: center;
+    cursor: pointer;
+    background: #111827;
+}
+
+#dropzone:hover,
+#dropzone.active {
+    border-color: #38bdf8;
+    background: #172033;
+}
+
+#file {
+    display: none;
+}
+
+#preview {
+    display: none;
+    max-width: 100%;
+    max-height: 400px;
+    margin: 24px auto;
+    border-radius: 10px;
+}
+
+#status {
+    color: #38bdf8;
+    margin: 20px 0;
+}
+
+#summary {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+}
+
+.metric {
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.metric span {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.metric strong {
+    display: block;
+    font-size: 32px;
+    margin-top: 10px;
+}
+
+details {
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 12px;
+}
+
+summary {
+    cursor: pointer;
+    color: #38bdf8;
+}
+
+pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+footer {
+    margin-top: 30px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+#aiSummary {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+#aiSummary .metric strong {
+    font-size: 21px;
+    overflow-wrap: anywhere;
+}
+
+#aiEvidence {
+    margin-bottom: 24px;
+}
+
+.ai-evidence {
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 12px;
+}
+
+.ai-evidence h3 {
+    color: #fbbf24;
+    font-size: 16px;
+}
+
+.ai-note {
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+
+#c2paPanel {
+    margin: 24px 0;
+}
+
+#c2paPanel h2 {
+    color: #38bdf8;
+    font-size: 18px;
+}
+
+.c2pa-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.c2pa-grid .metric strong {
+    font-size: 21px;
+    overflow-wrap: anywhere;
+}
+
+.c2pa-info {
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+.c2pa-info h3 {
+    color: #38bdf8;
+    font-size: 15px;
+}
+
+.timeline {
+    border-left: 2px solid #334155;
+    margin: 20px 10px;
+    padding-left: 22px;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 24px;
+}
+
+.timeline-item::before {
+    content: "";
+    position: absolute;
+    left: -29px;
+    top: 5px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #38bdf8;
+}
+
+.timeline-item p {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+    <div class="local">● LOCAL PROCESSING</div>
+    <h1>JUN IMAGE INSPECTOR</h1>
+    <div class="subtitle">
+        Digital Privacy &amp; Forensics
+    </div>
+</header>
+
+<label id="dropzone" for="file">
+    <h2>Drop your image here</h2>
+    <p>クリックして画像を選択</p>
+    <small>JPEG / MAX 30 MB</small>
+</label>
+
+<input id="file" type="file" accept="image/jpeg">
+
+<img id="preview" alt="Image preview">
+
+<div id="status">Ready</div>
+
+
+<section id="aiSummary"></section>
+<section id="aiEvidence"></section>
+<section id="c2paPanel"></section>
+
+<section id="summary"></section>
+
+<section id="report"></section>
+
+<footer>
+    JUN Image Inspector v0.6 |
+    Local Privacy Analysis
+</footer>
+
+</main>
+
+<script>
+const input = document.getElementById("file");
+const dropzone = document.getElementById("dropzone");
+const preview = document.getElementById("preview");
+const status = document.getElementById("status");
+const summary = document.getElementById("summary");
+const report = document.getElementById("report");
+
+let previewURL = null;
+let busy = false;
+
+const labels = {
+    location: "GPS LOCATION",
+    identity: "IDENTITY",
+    timestamps: "TIMESTAMPS",
+    identifiers: "IDENTIFIERS",
+    provenance: "PROVENANCE",
+    thumbnails: "THUMBNAILS"
+};
+
+async function analyze(file) {
+
+    if (!file || busy) return;
+
+    summary.replaceChildren();
+    document.getElementById("c2paPanel").replaceChildren();
+    document.getElementById("aiSummary").replaceChildren();
+    document.getElementById("aiEvidence").replaceChildren();
+    report.replaceChildren();
+
+    preview.style.display = "none";
+    preview.removeAttribute("src");
+
+    if (previewURL) {
+        URL.revokeObjectURL(previewURL);
+        previewURL = null;
+    }
+
+    if (file.size > 30 * 1024 * 1024) {
+        status.textContent = "30MBを超えています";
+        return;
+    }
+
+    busy = true;
+    input.disabled = true;
+
+    status.textContent = "Analyzing...";
+
+    const form = new FormData();
+    form.append("file", file);
+
+    try {
+
+        const response = await fetch("/analyze", {
+            method: "POST",
+            body: form
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                "HTTP " + response.status
+            );
+        }
+
+        const data = await response.json();
+
+        previewURL = URL.createObjectURL(file);
+        preview.src = previewURL;
+        preview.style.display = "block";
+
+        renderAI({
+            ...data.ai_analysis,
+            signature_status:
+                data.c2pa_verification?.signature
+                || data.ai_analysis?.signature_status
+        });
+        renderC2PA(data.c2pa_verification);
+        renderSummary(data.summary);
+        renderReport(data.privacy);
+
+        addDetails(
+            "ALL METADATA",
+            data.metadata
+        );
+
+        status.textContent =
+            "Analysis complete: " + file.name;
+
+    } catch (error) {
+
+        status.textContent =
+            "Analysis failed: " + error.message;
+
+    } finally {
+
+        busy = false;
+        input.disabled = false;
+        input.value = "";
+
+    }
+}
+
+
+function renderAI(data) {
+
+    const container =
+        document.getElementById("aiSummary");
+
+    const evidence =
+        document.getElementById("aiEvidence");
+
+    container.replaceChildren();
+    evidence.replaceChildren();
+
+    if (!data) {
+        evidence.textContent =
+            "AI analysis unavailable";
+        return;
+    }
+
+    const metrics = [
+        [
+            "AI EDITING",
+            data.ai_editing || "UNKNOWN"
+        ],
+        [
+            "AI GENERATION",
+            data.ai_generation || "UNKNOWN"
+        ],
+        [
+            "C2PA",
+            data.c2pa_present
+                ? "PRESENT"
+                : "NOT DETECTED"
+        ],
+        [
+            "SIGNATURE",
+            data.signature_status === "NOT_VERIFIED"
+                ? "UNVERIFIED"
+                : data.signature_status || "UNKNOWN"
+        ]
+    ];
+
+    for (const [name, value] of metrics) {
+
+        const card = document.createElement("div");
+        card.className = "metric";
+
+        const label = document.createElement("span");
+        label.textContent = name;
+
+        const result = document.createElement("strong");
+        result.textContent = value;
+
+        result.style.color =
+            value === "DETECTED" ? "#fbbf24" :
+            value === "PRESENT" ? "#38bdf8" :
+            "#94a3b8";
+
+        card.append(label, result);
+        container.append(card);
+    }
+
+    const sourceLabels = {
+        compositeWithTrainedAlgorithmicMedia:
+            "AI生成素材を含む合成画像",
+        trainedAlgorithmicMedia:
+            "AIによる画像生成の記録",
+        digitalCapture:
+            "デジタルカメラによる撮影",
+        algorithmicallyEnhanced:
+            "アルゴリズムによる画像補正"
+    };
+
+    for (const item of data.evidence || []) {
+
+        const card = document.createElement("div");
+        card.className = "ai-evidence";
+
+        const heading = document.createElement("h3");
+
+        heading.textContent =
+            item.type === "AI_EDITING"
+                ? "AI生成素材を含む合成画像"
+                : "AI生成情報を検出";
+
+        const detail = document.createElement("pre");
+
+        detail.textContent =
+            item.tag + "\n" + String(item.value);
+
+        card.append(heading, detail);
+        evidence.append(card);
+    }
+
+    const sources = document.createElement("pre");
+
+    sources.textContent =
+        (data.source_types || [])
+            .map(value =>
+                sourceLabels[value] || value
+            )
+            .join("\n");
+
+    evidence.append(sources);
+
+    const note = document.createElement("p");
+    note.className = "ai-note";
+
+    note.textContent =
+        "メタデータに基づく判定です。" +
+        "未検出はAI未使用を保証しません。" +
+        "C2PA電子署名の真正性は別途検証が必要です。";
+
+    evidence.append(note);
+
+    addDetails("AI ANALYSIS DETAILS", data);
+}
+
+
+
+function renderC2PA(data) {
+
+    const panel =
+        document.getElementById("c2paPanel");
+
+    panel.replaceChildren();
+
+    if (!data) {
+        panel.textContent =
+            "C2PA verification unavailable";
+        return;
+    }
+
+    const create = (tag, text, className) => {
+        const node = document.createElement(tag);
+        node.textContent = text ?? "";
+        if (className) node.className = className;
+        return node;
+    };
+
+    panel.append(
+        create("h2", "C2PA VERIFICATION")
+    );
+
+    const grid = create("div", "", "c2pa-grid");
+
+    const metrics = [
+        ["VALIDATION STATE", data.status],
+        ["SIGNATURE", data.signature],
+        ["INTEGRITY", data.integrity],
+        ["CERTIFICATE TRUST", data.trust],
+        ["ALGORITHM", data.algorithm]
+    ];
+
+    for (const [label, value] of metrics) {
+
+        const card = create("div", "", "metric");
+        const result = create(
+            "strong", value || "UNKNOWN"
+        );
+
+        result.style.color =
+            ["VALID", "MATCH", "TRUSTED"].includes(value)
+                ? "#4ade80" :
+            ["INVALID", "MISMATCH"].includes(value)
+                ? "#f87171" :
+            value === "UNTRUSTED"
+                ? "#fbbf24" :
+                "#94a3b8";
+
+        card.append(
+            create("span", label),
+            result
+        );
+
+        grid.append(card);
+    }
+
+    panel.append(grid);
+
+    const info = create("div", "", "c2pa-info");
+
+    info.append(
+        create("h3", "SIGNER INFORMATION"),
+        create("p", data.signer || "Unknown signer"),
+        create("pre", data.issuer || "Unknown issuer")
+    );
+
+    if (data.trust === "UNTRUSTED") {
+        const warning = create(
+            "p",
+            "署名者の信頼性は確立されていません。"
+        );
+        warning.style.color = "#fbbf24";
+        info.append(warning);
+    }
+
+    info.append(create("h3", "SOFTWARE"));
+
+    for (const software of data.software || []) {
+        info.append(create(
+            "p",
+            [software.name, software.version]
+                .filter(Boolean).join(" ")
+        ));
+    }
+
+    panel.append(info);
+
+    panel.append(
+        create("h2", "RECORDED EDITING TIMELINE")
+    );
+
+    const timeline = create("div", "", "timeline");
+
+    for (const action of data.actions || []) {
+
+        const item = create(
+            "div", "", "timeline-item"
+        );
+
+        const agent = action.softwareAgent || {};
+        const params = action.parameters || {};
+
+        const heading = create(
+            "strong",
+            agent.name ||
+            action.action ||
+            "Unknown action"
+        );
+
+        item.append(heading);
+
+        if (action.digitalSourceType) {
+            item.append(create(
+                "p", action.digitalSourceType
+            ));
+        }
+
+        if (action.when) {
+
+            const date = new Date(action.when);
+
+            const formatted =
+                Number.isNaN(date.getTime())
+                    ? action.when
+                    : date.toLocaleString("ja-JP", {
+                        timeZone: "Asia/Tokyo"
+                    }) + " JST";
+
+            item.append(create("p", formatted));
+        }
+
+        if (params["com.adobe.firefly.version"]) {
+
+            heading.style.color = "#fbbf24";
+
+            const model = create(
+                "div", "", "c2pa-info"
+            );
+
+            model.append(
+                create("h3", "ADOBE FIREFLY MODEL"),
+                create(
+                    "pre",
+                    params["com.adobe.firefly.version"]
+                )
+            );
+
+            item.append(model);
+        }
+
+        timeline.append(item);
+    }
+
+    if (!(data.actions || []).length) {
+        timeline.append(
+            create("p", "No recorded actions")
+        );
+    }
+
+    panel.append(timeline);
+
+    panel.append(create(
+        "p",
+        "表示内容はC2PAに記録された情報です。" +
+        "署名の有効性と署名者の信頼性は別の判定です。",
+        "ai-note"
+    ));
+
+    addDetails("C2PA VERIFICATION DETAILS", data);
+}
+
+function renderSummary(data) {
+
+    for (const [key, value] of Object.entries(data)) {
+
+        const card = document.createElement("div");
+        card.className = "metric";
+
+        const label = document.createElement("span");
+        label.textContent = labels[key] || key;
+
+        const count = document.createElement("strong");
+        count.textContent = value;
+
+        if (value === 0) {
+            count.style.color = "#4ade80";
+        } else if (key === "location") {
+            count.style.color = "#f87171";
+        } else if (key === "provenance") {
+            count.style.color = "#38bdf8";
+        } else {
+            count.style.color = "#fbbf24";
+        }
+
+        card.append(label, count);
+        summary.append(card);
+    }
+}
+
+function addDetails(title, data) {
+
+    const details = document.createElement("details");
+
+    const heading = document.createElement("summary");
+    heading.textContent = title;
+
+    const content = document.createElement("pre");
+    content.textContent = JSON.stringify(data, null, 2);
+
+    details.append(heading, content);
+    report.append(details);
+}
+
+function renderReport(data) {
+
+    for (const [key, value] of Object.entries(data)) {
+
+        addDetails(
+            (labels[key] || key) +
+            " (" + value.length + ")",
+            value
+        );
+    }
+}
+
+input.addEventListener("change", () => {
+    analyze(input.files[0]);
+});
+
+dropzone.addEventListener("dragover", event => {
+    event.preventDefault();
+    dropzone.classList.add("active");
+});
+
+dropzone.addEventListener("dragleave", () => {
+    dropzone.classList.remove("active");
+});
+
+dropzone.addEventListener("drop", event => {
+    event.preventDefault();
+    dropzone.classList.remove("active");
+    analyze(event.dataTransfer.files[0]);
+});
+
+
+async function cleanImage() {
+
+    const input = document.getElementById("cleanFile");
+    const status = document.getElementById("cleanStatus");
+    const button = document.getElementById("cleanButton");
+
+    const file = input.files[0];
+
+    const categories = Array.from(
+        document.querySelectorAll(
+            "#metadataCategories input:checked"
+        )
+    ).map(input => input.value);
+
+    if (categories.length === 0) {
+        status.textContent = "Select metadata categories.";
+        return;
+    }
+
+    if (!file) {
+        status.textContent = "Select a JPEG image.";
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = "Cleaning and verifying...";
+
+    try {
+
+        const formData = new FormData();
+
+        formData.append("file", file);
+
+        categories.forEach(category => {
+            formData.append("categories", category);
+        });
+
+        const response = await fetch("/clean/selective", {
+            method: "POST",
+            body: formData
+        });
+
+        if (!response.ok) {
+
+            const error = await response.json();
+
+            throw new Error(
+                error.detail || "Cleaning failed"
+            );
+        }
+
+        const checks = {
+            "Pixels identical":
+                response.headers.get("X-Pixels-Identical"),
+
+            "Selected metadata removed":
+                response.headers.get("X-Metadata-Removed"),
+
+            "Dimensions identical":
+                response.headers.get("X-Dimensions-Identical"),
+
+            "ICC profile identical":
+                response.headers.get("X-ICC-Identical"),
+
+            "Orientation identical":
+                response.headers.get("X-Orientation-Identical"),
+
+            "Original unchanged":
+                response.headers.get("X-Original-Unchanged")
+        };
+
+        if (!Object.values(checks).every(
+            value => value === "true"
+        )) {
+            throw new Error("Verification failed");
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "cleaned_" + file.name;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 10000);
+
+        status.textContent =
+            "VERIFICATION PASSED\n\n" +
+            Object.entries(checks)
+                .map(([key, value]) => `${key}: ${value}`)
+                .join("\n");
+
+    } catch (error) {
+
+        status.textContent = error.message;
+
+    } finally {
+
+        button.disabled = false;
+    }
+}
+
+</script>
+
+<section style="margin: 24px 0;">
+
+    <h2>Privacy Cleaner v0.5</h2>
+
+    <div id="metadataCategories"
+         style="display:grid; gap:12px; margin:20px 0;">
+
+        <label>
+            <input type="checkbox"
+                   value="location" checked>
+            GPS Location
+        </label>
+
+        <label>
+            <input type="checkbox"
+                   value="identity">
+            Identity / Author
+        </label>
+
+        <label>
+            <input type="checkbox"
+                   value="timestamps">
+            Timestamps
+        </label>
+
+        <label>
+            <input type="checkbox"
+                   value="identifiers">
+            Device Identifiers
+        </label>
+
+        <label>
+            <input type="checkbox"
+                   value="thumbnails">
+            Embedded Thumbnails
+        </label>
+
+    </div>
+
+    <p style="color:#38bdf8;">
+        C2PA PROTECTION: ACTIVE
+    </p>
+
+    <p style="opacity:0.7;">
+        Images with detected C2PA metadata
+        cannot be modified.
+    </p>
+
+    <input
+        type="file"
+        id="cleanFile"
+        accept=".jpg,.jpeg"
+    >
+
+    <button
+        id="cleanButton"
+        onclick="cleanImage()"
+    >
+        Clean Selected Metadata
+    </button>
+
+    <pre id="cleanStatus"></pre>
+
+</section>
+
+
+<section id="c2paManager" class="c2pa-info">
+
+    <h2 style="color:#38bdf8;">
+        C2PA MANAGER
+    </h2>
+
+    <p class="ai-note">
+        Compare provenance and binary integrity.
+    </p>
+
+    <div class="c2pa-grid">
+
+        <div class="metric">
+            <p>ORIGINAL IMAGE</p>
+            <input type="file"
+                   id="compareOriginal"
+                   accept=".jpg,.jpeg">
+        </div>
+
+        <div class="metric">
+            <p>PROCESSED IMAGE</p>
+            <input type="file"
+                   id="compareProcessed"
+                   accept=".jpg,.jpeg">
+        </div>
+
+    </div>
+
+    <button id="compareButton"
+            onclick="compareImages()"
+            style="margin:20px 0;
+                   padding:12px 24px;
+                   background:#2563eb;
+                   color:white;
+                   border:0;
+                   border-radius:8px;
+                   cursor:pointer;">
+        Compare Images
+    </button>
+
+    <p id="compareStatus" role="status"></p>
+
+    <div id="compareMetrics"
+         class="c2pa-grid"></div>
+
+    <div id="compareResults"></div>
+
+    <p class="ai-note">
+        NO_CLAIM does not establish that AI was not used.
+    </p>
+
+</section>
+
+<script>
+async function compareImages() {
+
+    const original = document.getElementById(
+        "compareOriginal"
+    ).files[0];
+
+    const processed = document.getElementById(
+        "compareProcessed"
+    ).files[0];
+
+    const status = document.getElementById(
+        "compareStatus"
+    );
+
+    const button = document.getElementById(
+        "compareButton"
+    );
+
+    const metrics = document.getElementById(
+        "compareMetrics"
+    );
+
+    const results = document.getElementById(
+        "compareResults"
+    );
+
+    metrics.replaceChildren();
+    results.replaceChildren();
+
+    if (!original || !processed) {
+        status.textContent = "Select two JPEG images.";
+        return;
+    }
+
+    if ([original, processed].some(
+        file => file.size > 30 * 1024 * 1024
+    )) {
+        status.textContent = "File exceeds 30 MB.";
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = "Comparing images...";
+
+    try {
+
+        const form = new FormData();
+
+        form.append("original", original);
+        form.append("processed", processed);
+
+        const response = await fetch("/c2pa/compare", {
+            method: "POST",
+            body: form
+        });
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        const data = await response.json();
+
+        const binary = data.binary_verification;
+        const verification = data.verification;
+
+        const items = [
+            ["ORIGINAL C2PA", data.provenance.before],
+            ["PROCESSED C2PA", data.provenance.after],
+            ["IMAGE INTEGRITY",
+                data.image_integrity_passed
+                    ? "PASS" : "FAIL"],
+            ["SIZE DIFFERENCE",
+                data.size.difference_bytes
+                    .toLocaleString() + " B"]
+        ];
+
+        for (const [label, value] of items) {
+
+            const card = document.createElement("div");
+            card.className = "metric";
+
+            const name = document.createElement("span");
+            name.textContent = label;
+
+            const result = document.createElement("strong");
+            result.textContent = value;
+
+            result.style.color =
+                value === "PASS" ? "#4ade80" :
+                value === "FAIL" ? "#f87171" :
+                value === "NO_CLAIM" ? "#fbbf24" :
+                "#38bdf8";
+
+            card.append(name, result);
+            metrics.append(card);
+        }
+
+        const checks = [
+            ["Pixel Data", verification.pixels_identical],
+            ["Dimensions", verification.dimensions_identical],
+            ["ICC Profile", verification.icc_profile_identical],
+            ["Orientation", verification.orientation_identical],
+            ["Single Deletion", binary.single_deletion],
+            ["Remaining Bytes", binary.other_bytes_identical]
+        ];
+
+        for (const [label, passed] of checks) {
+
+            const row = document.createElement("p");
+
+            row.textContent =
+                (passed ? "✓ " : "✗ ") +
+                label + ": " +
+                (passed ? "YES" : "NO");
+
+            row.style.color =
+                passed ? "#4ade80" : "#fbbf24";
+
+            results.append(row);
+        }
+
+        const details = document.createElement("details");
+        const heading = document.createElement("summary");
+        const content = document.createElement("pre");
+
+        heading.textContent = "FULL COMPARISON REPORT";
+        content.textContent = JSON.stringify(data, null, 2);
+
+        details.append(heading, content);
+        results.append(details);
+
+        status.textContent = "Comparison complete.";
+
+    } catch (error) {
+
+        status.textContent =
+            "Comparison failed: " + error.message;
+
+    } finally {
+
+        button.disabled = false;
+    }
+}
+</script>
+
+
+<section id="structureValidation"
+ style="max-width:1100px;margin:30px auto;padding:24px;
+ background:#111827;border:1px solid #263244;
+ border-radius:16px;color:#e2e8f0">
+
+<h2>C2PA Structure Validation</h2>
+
+<p>JPEG / JUMBF / Cryptographic Verification</p>
+
+<input type="file" id="validationFile"
+ accept=".jpg,.jpeg">
+
+<button id="validationButton"
+ onclick="validateStructure()">
+ Validate Structure
+</button>
+
+<p id="validationStatus"></p>
+
+<div id="validationResults"></div>
+
+</section>
+
+<script>
+async function validateStructure() {
+
+    const file =
+        document.getElementById("validationFile").files[0];
+
+    const status =
+        document.getElementById("validationStatus");
+
+    const results =
+        document.getElementById("validationResults");
+
+    const button =
+        document.getElementById("validationButton");
+
+    results.replaceChildren();
+
+    if (!file) {
+        status.textContent = "Select a JPEG file";
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = "Validating...";
+
+    const form = new FormData();
+    form.append("file", file);
+
+    try {
+
+        const response = await fetch("/c2pa/validate", {
+            method: "POST",
+            body: form
+        });
+
+        if (!response.ok) {
+            throw new Error("Validation failed");
+        }
+
+        const data = await response.json();
+
+        status.textContent = data.passed
+            ? "ALL POLICY CHECKS PASSED"
+            : "POLICY CHECK FAILED";
+
+        for (const [key, value] of Object.entries(data.checks)) {
+
+            const row = document.createElement("div");
+
+            row.style.padding = "12px";
+            row.style.borderBottom = "1px solid #263244";
+            row.style.color = value ? "#4ade80" : "#f87171";
+
+            row.textContent =
+                key + " : " + (value ? "PASS" : "FAIL");
+
+            results.appendChild(row);
+        }
+
+        const details = document.createElement("pre");
+
+        details.style.whiteSpace = "pre-wrap";
+        details.textContent = JSON.stringify({
+            certificate_trust: data.certificate_trust,
+            box_count: data.box_count,
+            max_depth: data.max_depth,
+            full_structure_verified:
+                data.full_structure_verified,
+            modification_allowed:
+                data.modification_allowed
+        }, null, 2);
+
+        results.appendChild(details);
+
+    } catch (error) {
+
+        status.textContent = error.message;
+
+    } finally {
+
+        button.disabled = false;
+    }
+}
+</script>
+
+<section id="strictVerificationPanel"
+ style="max-width:1100px;margin:30px auto;
+ padding:24px;background:#111827;
+ border:1px solid #263244;border-radius:16px;
+ color:#e2e8f0">
+
+<h2>Strict Binary Verification</h2>
+
+<p>Byte-level comparison of two JPEG files.</p>
+
+<p>Original Image</p>
+<input type="file" id="strictOriginal"
+ accept=".jpg,.jpeg">
+
+<p>Comparison Image</p>
+<input type="file" id="strictProcessed"
+ accept=".jpg,.jpeg">
+
+<button id="strictButton" onclick="runStrictVerification()">
+ Verify Binary Integrity
+</button>
+
+<p id="strictStatus"></p>
+<div id="strictResults"></div>
+
+</section>
+
+<script>
+async function runStrictVerification() {
+
+    const original =
+        document.getElementById("strictOriginal").files[0];
+
+    const processed =
+        document.getElementById("strictProcessed").files[0];
+
+    const status =
+        document.getElementById("strictStatus");
+
+    const results =
+        document.getElementById("strictResults");
+
+    const button =
+        document.getElementById("strictButton");
+
+    results.replaceChildren();
+
+    if (!original || !processed) {
+        status.textContent = "Select both images";
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = "Verifying...";
+
+    const form = new FormData();
+
+    form.append("original", original);
+    form.append("processed", processed);
+
+    try {
+
+        const response = await fetch("/c2pa/compare", {
+            method: "POST",
+            body: form
+        });
+
+        if (!response.ok) {
+            throw new Error("Comparison failed");
+        }
+
+        const data = await response.json();
+        const strict = data.strict_verification;
+
+        if (!strict || strict.status === "UNSUPPORTED") {
+            status.textContent = "UNSUPPORTED STRUCTURE";
+            return;
+        }
+
+        const checks = {
+            ...strict.checks,
+            ...data.verification,
+            other_bytes_identical:
+                strict.other_bytes_identical
+        };
+
+        const passed =
+            strict.other_bytes_identical === true
+            && data.image_integrity_passed === true;
+
+        status.textContent = passed
+            ? "STRICT VERIFICATION PASSED"
+            : "VERIFICATION FAILED";
+
+        status.style.color = passed
+            ? "#4ade80" : "#f87171";
+
+        for (const [key, value] of Object.entries(checks)) {
+
+            if (typeof value !== "boolean") continue;
+            if (key === "file_identical") continue;
+
+            const row = document.createElement("div");
+
+            row.style.padding = "12px";
+            row.style.borderBottom = "1px solid #263244";
+            row.style.color = value ? "#4ade80" : "#f87171";
+
+            row.textContent =
+                key + " : " + (value ? "PASS" : "FAIL");
+
+            results.appendChild(row);
+        }
+
+        const details = document.createElement("pre");
+
+        details.style.whiteSpace = "pre-wrap";
+        details.textContent = JSON.stringify(data, null, 2);
+
+        results.appendChild(details);
+
+    } catch (error) {
+
+        status.textContent = error.message;
+        status.style.color = "#f87171";
+
+    } finally {
+
+        button.disabled = false;
+    }
+}
+</script>
+</body>
+</html>
+

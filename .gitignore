@@ -1,0 +1,24 @@
+
+# Local environment
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+.DS_Store
+
+# Private images
+*.jpg
+*.jpeg
+*.JPG
+*.JPEG
+*.png
+*.PNG
+*.ARW
+
+# Backups
+*.bak
+*.bak.*
+
+# Temporary test output
+tests/response.bin
