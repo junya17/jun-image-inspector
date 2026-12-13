@@ -1,7 +1,7 @@
 # JUN Image Inspector
 
 ![Version](https://img.shields.io/badge/version-1.1.0-blue)
-![Python](https://img.shields.io/badge/Python-3.14-blue)
+![Python](https://img.shields.io/badge/Python-3.11-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 A local-first image privacy and digital forensics tool
@@ -49,7 +49,7 @@ flowchart TD
 
 ### Requirements
 
-- Python 3.14 (tested version)
+- Python 3.11.7 (tested for v1.1.0)
 - ExifTool
 - c2patool
 
