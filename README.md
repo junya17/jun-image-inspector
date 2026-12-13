@@ -1,6 +1,6 @@
 # JUN Image Inspector
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.14-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -20,6 +20,11 @@ and binary integrity analysis.
 - Strict binary comparison
 - Pixel and ICC profile integrity verification
 - Local web interface and REST API
+- JPEG MPF (Multi-Picture Format) structure inspection
+- Embedded image offset, size and structure reporting
+- Apple HDR Gain Map metadata detection
+- Adobe HDR gain parameters and Apple headroom analysis
+- HDR analysis visualization in the web interface
 
 ## Architecture
 
@@ -31,6 +36,9 @@ flowchart TD
     B --> E[C2PA Engine]
     B --> F[Structure Engine]
     B --> G[Binary Verification]
+    B --> K[MPF Parser]
+    B --> L[HDR Metadata Analyzer]
+    K --> L
     C --> H[ExifTool]
     E --> I[c2patool]
     F --> J[Integrity Policy]
@@ -76,10 +84,12 @@ http://127.0.0.1:8000/docs
 | POST | /c2pa/inspect | Provenance inspection |
 | POST | /c2pa/validate | Structure validation |
 | POST | /c2pa/compare | Binary comparison |
+| POST | /hdr/inspect | Read-only MPF and HDR metadata inspection |
 
 ## Security Design
 
 - Fail-closed C2PA protection
+- Fail-closed MPF modification protection
 - 60-megapixel limit for pixel hashing
 
 
@@ -104,12 +114,24 @@ Initial development checks:
 | Bandit Medium | 0 findings |
 | Bandit Low | 8 findings |
 | Basic API input tests | 3/3 passed |
+| Automated regression tests (v1.1.0) | 17/17 passed |
+| HDR API input checks | 4/4 passed |
+| HDR sample original-file SHA-256 comparison | Passed |
+| MPF modification protection (real image) | Passed |
+| Normal JPEG cleaning regression checks | 6/6 passed |
 
 These results are not a guarantee of security.
 
 ## Limitations
 
 - JPEG support only
+- HDR Gain Map detection currently requires supported Apple auxiliary-image metadata
+- Gain Map pixels are not independently validated
+- HDR image reconstruction is not implemented
+- Metadata cleaning is blocked for detected MPF images
+- MPF image entries and boundaries are inspected, but complete format validation is not guaranteed
+- Auxiliary image extraction is experimental and not exposed through the HDR API
+- Unsupported HDR formats may not be identified
 - Limited JUMBF structure coverage
 - Full semantic validation is not implemented
 - Missing C2PA data does not prove absence of AI use

@@ -227,6 +227,25 @@ footer {
     font-size: 13px;
 }
 
+
+#hdrPanel {
+    margin: 24px 0;
+}
+
+#hdrPanel h2 {
+    color: #38bdf8;
+    font-size: 18px;
+}
+
+.hdr-bar {
+    display: flex;
+    height: 22px;
+    overflow: hidden;
+    border-radius: 6px;
+    margin: 12px 0;
+    gap: 2px;
+}
+
 </style>
 </head>
 
@@ -257,13 +276,14 @@ footer {
 <section id="aiSummary"></section>
 <section id="aiEvidence"></section>
 <section id="c2paPanel"></section>
+<section id="hdrPanel"></section>
 
 <section id="summary"></section>
 
 <section id="report"></section>
 
 <footer>
-    JUN Image Inspector v0.6 |
+    JUN Image Inspector v1.1.0 |
     Local Privacy Analysis
 </footer>
 
@@ -295,6 +315,7 @@ async function analyze(file) {
 
     summary.replaceChildren();
     document.getElementById("c2paPanel").replaceChildren();
+    document.getElementById("hdrPanel").replaceChildren();
     document.getElementById("aiSummary").replaceChildren();
     document.getElementById("aiEvidence").replaceChildren();
     report.replaceChildren();
@@ -348,6 +369,7 @@ async function analyze(file) {
         renderC2PA(data.c2pa_verification);
         renderSummary(data.summary);
         renderReport(data.privacy);
+        await inspectHDR(file);
 
         addDetails(
             "ALL METADATA",
@@ -368,6 +390,163 @@ async function analyze(file) {
         input.disabled = false;
         input.value = "";
 
+    }
+}
+
+
+async function inspectHDR(file) {
+    const panel = document.getElementById("hdrPanel");
+
+    panel.replaceChildren();
+
+    const create = (tag, text, className) => {
+        const node = document.createElement(tag);
+        node.textContent = text ?? "";
+        if (className) node.className = className;
+        return node;
+    };
+
+    panel.append(create("h2", "HDR / MPF ANALYSIS"));
+
+    const progress = create("p", "Inspecting HDR structure...");
+    panel.append(progress);
+
+    try {
+        const form = new FormData();
+        form.append("file", file);
+
+        const response = await fetch("/hdr/inspect", {
+            method: "POST",
+            body: form
+        });
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        const data = await response.json();
+        const hdr = data.hdr || {};
+        const mpf = data.mpf || {};
+        const info = data.summary || {};
+
+        const images = hdr.images || [hdr];
+
+        const gain = images.find(
+            image => image.hdr_gain_map_detected
+        ) || {};
+
+        const format = (value, digits = 3) =>
+            typeof value === "number" && Number.isFinite(value)
+                ? value.toFixed(digits)
+                : "N/A";
+
+        const grid = create("div", "", "c2pa-grid");
+
+        const metrics = [
+            ["MPF STRUCTURE",
+                info.mpf_detected ? "DETECTED" : "NOT DETECTED"],
+            ["MPF IMAGE COUNT", info.image_count ?? 0],
+            ["HDR GAIN MAP",
+                info.hdr_gain_map_declared ? "DECLARED" : "NOT DETECTED"],
+            ["HDR HEADROOM",
+                gain.apple_hdr_headroom != null
+                    ? format(gain.apple_hdr_headroom, 2) + "x"
+                    : "N/A"],
+            ["BASE RENDITION",
+                gain.base_rendition_is_hdr === "0" ? "SDR" :
+                gain.base_rendition_is_hdr === "1" ? "HDR" : "UNKNOWN"],
+            ["GAMMA", format(gain.gamma)],
+            ["MAX GAIN",
+                gain.gain_multiplier_max != null
+                    ? format(gain.gain_multiplier_max) + "x"
+                    : "N/A"],
+            ["MIN GAIN",
+                gain.gain_multiplier_min != null
+                    ? format(gain.gain_multiplier_min) + "x"
+                    : "N/A"]
+        ];
+
+        for (const [label, value] of metrics) {
+            const card = create("div", "", "metric");
+            const result = create("strong", value);
+
+            result.style.color =
+                ["DETECTED", "DECLARED"].includes(value)
+                    ? "#4ade80" : "#94a3b8";
+
+            card.append(create("span", label), result);
+            grid.append(card);
+        }
+
+        panel.append(grid);
+
+        const entries = mpf.images || [];
+
+        if (entries.length) {
+            const structure = create("div", "", "c2pa-info");
+
+            structure.append(
+                create("h3", "EMBEDDED IMAGE STRUCTURE")
+            );
+
+            const total = entries.reduce(
+                (sum, entry) => sum + entry.size, 0
+            );
+
+            const bar = create("div", "", "hdr-bar");
+
+            for (const entry of entries) {
+                const declared = (
+                    hdr.gain_map_image_indices || []
+                ).includes(entry.index);
+
+                const color = declared ? "#14b8a6" : "#2563eb";
+
+                const segment = create("div", "");
+                segment.style.background = color;
+                segment.style.width =
+                    (total > 0 ? entry.size / total * 100 : 0) + "%";
+
+                bar.append(segment);
+
+                const role = declared
+                    ? "Gain Map declared"
+                    : entry.index === 1
+                        ? "Primary JPEG" : "Auxiliary JPEG";
+
+                const row = create(
+                    "p",
+                    "Image " + entry.index + " | " +
+                    role + " | " +
+                    (entry.size / 1000000).toFixed(2) + " MB"
+                );
+
+                row.style.color = color;
+                structure.append(row);
+            }
+
+            structure.prepend(bar);
+            panel.append(structure);
+        }
+
+        panel.append(create(
+            "p",
+            "READ-ONLY INSPECTION | " +
+            "メタデータに基づく解析です。" +
+            "未検出はHDR情報の不存在を保証しません。" +
+            "Gain Mapの画素レベルの検証は行っていません。",
+            "ai-note"
+        ));
+
+        addDetails("HDR / MPF ANALYSIS DETAILS", data);
+
+        progress.textContent = "HDR inspection complete.";
+
+    } catch (error) {
+        progress.textContent =
+            "HDR inspection failed: " + error.message;
+
+        progress.style.color = "#fbbf24";
     }
 }
 

@@ -1,4 +1,5 @@
 from engine.jpeg_validator import validate_jpeg
+from engine.mpf_parser import inspect_mpf
 from engine.c2pa_verification import verify_c2pa
 from engine.secure_subprocess import resolve_tool
 
@@ -24,6 +25,19 @@ def clean_metadata(
 
     if source.suffix.lower() not in (".jpg", ".jpeg"):
         raise ValueError("JPEG only")
+
+    # Fail-closed MPF protection
+    try:
+        mpf = inspect_mpf(str(source))
+    except Exception as error:
+        raise ValueError(
+            "MPF inspection failed. Modification blocked."
+        ) from error
+
+    if mpf["mpf_detected"]:
+        raise ValueError(
+            "MPF image detected. Modification blocked."
+        )
 
     removal_args = build_removal_args(categories)
 

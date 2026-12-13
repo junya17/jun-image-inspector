@@ -282,3 +282,52 @@ def c2pa_validate(file: UploadFile = File(...)):
 
         except Exception:
             raise HTTPException(500, "Validation failed")
+
+
+from engine.mpf_parser import inspect_mpf
+from engine.hdr_analyzer import analyze_hdr
+
+
+@app.post("/hdr/inspect")
+def hdr_inspect(file: UploadFile = File(...)):
+
+    content = file.file.read(MAX_SIZE + 1)
+
+    if len(content) > MAX_SIZE:
+        raise HTTPException(413, "File too large")
+
+    if not content.startswith(b"\xff\xd8\xff"):
+        raise HTTPException(400, "JPEG only")
+
+    with tempfile.TemporaryDirectory() as directory:
+
+        path = Path(directory) / "image.jpg"
+        path.write_bytes(content)
+
+        try:
+            mpf_report = inspect_mpf(str(path))
+            hdr_report = analyze_hdr(str(path))
+
+            return {
+                "mpf": mpf_report,
+                "hdr": hdr_report,
+                "summary": {
+                    "mpf_detected": mpf_report["mpf_detected"],
+                    "image_count": mpf_report["image_count"],
+                    "hdr_gain_map_declared": (
+                        hdr_report.get(
+                            "hdr_gain_map_detected", False
+                        )
+                    ),
+                    "auxiliary_image_present": (
+                        mpf_report["image_count"] > 1
+                    )
+                },
+                "read_only": True
+            }
+
+        except ValueError:
+            raise HTTPException(422, "Invalid image structure")
+
+        except Exception:
+            raise HTTPException(422, "HDR inspection failed")
