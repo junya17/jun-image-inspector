@@ -8,6 +8,20 @@ A local-first image privacy and digital forensics tool
 for metadata inspection, content provenance verification,
 and binary integrity analysis.
 
+## What can you do with it?
+
+| Goal | Capability |
+| --- | --- |
+| Check privacy before sharing a JPEG | Inspect EXIF, XMP, IPTC and GPS metadata |
+| Remove selected metadata | Local cleaning with original-file preservation and format-specific safeguards |
+| Inspect content provenance | C2PA signature and certificate trust checks |
+| Explore HDR images | Read-only MPF and HDR gain-map metadata analysis |
+| Compare files | SHA-256, binary, pixel and ICC profile integrity checks |
+
+The tool currently supports JPEG. Metadata and C2PA findings are evidence about available metadata or provenance; missing metadata does not prove an image is AI-generated or authentic.
+
+[Installation](#installation) · [Usage](#usage) · [API endpoints](#api-endpoints) · [Limitations](#limitations)
+
 ## Features
 
 - EXIF, XMP and IPTC metadata inspection
@@ -56,6 +70,8 @@ flowchart TD
 ### macOS
 
 ```bash
+git clone https://github.com/junya17/jun-image-inspector.git
+cd jun-image-inspector
 brew install exiftool c2patool
 python3 -m venv .venv
 source .venv/bin/activate
@@ -159,3 +175,9 @@ External tools retain their respective licenses.
 Junya Taniguchi
 
 GitHub: https://github.com/junya17
+
+## Feedback and related projects
+
+Bug reports, reproducible experiments and technical feedback are welcome via [GitHub Issues](https://github.com/junya17/jun-image-inspector/issues). Please avoid including private images, credentials, network identifiers or other sensitive data in public reports.
+
+Explore more technical projects on [Junya Taniguchi's GitHub profile](https://github.com/junya17).
